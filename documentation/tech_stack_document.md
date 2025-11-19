@@ -1,90 +1,97 @@
 # Tech Stack Document
 
-This document explains the key technologies chosen for the **codeguide-starter** project. It’s written in everyday language so anyone—technical or not—can understand why each tool was picked and how it supports the application.
+This document explains the technologies chosen for the Constructa Starter–based construction management system. Each section breaks down the tools and services used, and why they make the application reliable, secure, and user-friendly.
 
-## 1. Frontend Technologies
-The frontend is everything the user sees and interacts with. For this project, we’ve used:
+## Frontend Technologies
 
-- **Next.js (App Router)**
-  - A React framework that makes page routing, server-side rendering, and API routes very simple.
-  - Enhances user experience by pre-rendering pages on the server or at build time, leading to faster initial load.
-- **React 18**
-  - The underlying library for building user interfaces with reusable components.
-  - Provides a smooth, interactive experience thanks to its virtual DOM and modern hooks.
-- **TypeScript**
-  - A superset of JavaScript that adds types (labels for data).
-  - Helps catch errors early during development and makes the code easier to maintain.
-- **CSS (globals.css & theme.css)**
-  - **globals.css** applies base styles (fonts, colors, resets) across the entire app.
-  - **dashboard/theme.css** defines the look and feel specific to the dashboard area.
-  - This separation keeps styles organized and avoids accidental style conflicts.
+We build the user interface—the part you see and click—using modern, fast, and easy-to-customize tools:
 
-By combining these tools, we have a clear structure (Next.js folders for pages and layouts), safer code (TypeScript), and flexible styling with vanilla CSS.
+- **Next.js 15 (App Router)**
+  • Provides server-side rendering and React Server Components for fast initial load and SEO-friendly pages.  
+- **React with TypeScript**
+  • Ensures type safety at every step, reducing runtime errors and making the code easier to maintain.  
+- **Tailwind CSS v4**
+  • A utility-first CSS framework that speeds up styling and keeps designs consistent.  
+- **shadcn/ui**
+  • A library of pre-built, customizable React components (Cards, Tables, Forms, Dialogs) that match Tailwind’s style.  
+- **next-themes**
+  • Manages light/dark mode automatically, giving users a comfortable experience day or night.  
+- **Lucide React**
+  • A simple set of icons that integrate seamlessly with React components.
 
-## 2. Backend Technologies
-The backend handles data, user accounts, and the logic behind the scenes. Our choices here are:
+These choices let us rapidly build professional-looking dashboards, forms, and tables—while keeping performance high and code easy to update.
 
+## Backend Technologies
+
+Behind the scenes, the application needs to handle data, enforce permissions, and run business logic. We use:
+
+- **Better Auth**
+  • Handles sign-up, sign-in, session management, and forms the basis for our Role-Based Access Control (RBAC).  
 - **Next.js API Routes**
-  - Allows us to write server-side code (`route.ts` files) alongside our frontend in the same project.
-  - Runs on Node.js, so we can handle requests like sign-up, sign-in, and data fetching in one place.
-- **Node.js Runtime**
-  - The JavaScript environment on the server that executes our API routes.
-- **bcrypt** (npm package)
-  - A library for hashing passwords securely before storing them.
-  - Ensures that even if someone got access to our data, raw passwords aren’t visible.
-- **(Optional) NextAuth.js or JWT**
-  - While this starter kit shows a custom authentication flow, it can easily integrate services like NextAuth.js for email-based login or JWT (JSON Web Tokens) for stateless sessions.
+  • Let us define serverless endpoints right alongside the frontend code, simplifying deployment and sharing types.  
+- **Drizzle ORM**
+  • A type-safe, schema-first ORM for PostgreSQL. It prevents SQL injection and keeps database queries reliable.  
+- **PostgreSQL**
+  • A robust relational database that handles complex queries and transactions for projects, finances, and logistics.
 
-These components work together to receive user credentials, verify or store them securely, manage sessions or tokens, and deliver protected data back to the frontend.
+Together, these components power features like user authentication, project dashboards, financial reporting, and inventory tracking—while ensuring data integrity and security.
 
-## 3. Infrastructure and Deployment
-Infrastructure covers where and how we host the app, as well as how changes get delivered:
+## Infrastructure and Deployment
 
-- **Git & GitHub**
-  - Version control system (Git) and remote hosting (GitHub) keep track of all code changes and allow team collaboration.
-- **Vercel (or Netlify)**
-  - A popular hosting service optimized for Next.js, with one-click deployments and global content delivery.
-  - Automatically rebuilds and deploys the site whenever code is pushed to the main branch.
-- **GitHub Actions (CI/CD)**
-  - Automates tasks like linting (ESLint), formatting (Prettier), and running any tests you add.
-  - Ensures that only clean, tested code goes live.
+We chose infrastructure and deployment strategies that keep the system reliable, scalable, and easy to maintain:
 
-Together, these tools provide a reliable, scalable setup where every code change is tested and deployed quickly, with minimal manual work.
+- **Docker (Standalone Build Output)**
+  • Packages the application into consistent containers for development, testing, and production.  
+- **Hosting Platform (e.g., Vercel or AWS ECS)**
+  • Deploys the Next.js app globally with auto-scaling and zero-downtime updates.  
+- **CI/CD Pipeline (e.g., GitHub Actions)**
+  • Automates testing, builds, and deployments on each code change, reducing manual errors.  
+- **Version Control (Git & GitHub)**
+  • Tracks all code changes, supports collaboration, and integrates with CI/CD tools.
 
-## 4. Third-Party Integrations
-While this starter kit is minimal by design, it already includes or can easily add:
+This setup ensures new features and fixes can be rolled out quickly—without surprises in production.
 
-- **bcrypt**
-  - For secure password hashing (included as an npm dependency).
-- **NextAuth.js** (optional)
-  - A full-featured authentication library supporting email/password, OAuth, and more.
-- **Sentry or LogRocket** (optional)
-  - For real-time error tracking and performance monitoring in production.
+## Third-Party Integrations
 
-These integrations help extend the app’s capabilities without building every feature from scratch.
+To extend functionality without reinventing the wheel, we connect to specialized services:
 
-## 5. Security and Performance Considerations
-We’ve baked in several measures to keep users safe and the app running smoothly:
+- **Cloud Storage (AWS S3, Google Cloud Storage, or Cloudflare R2)**
+  • Stores and serves large files (drawings, contracts, forms) securely and at scale.  
+- **OCR & Document Processing (Google Document AI or AWS Textract)**
+  • Extracts text and data from uploaded PDFs or images for intelligent document workflows.  
+- **Digital Signatures (DocuSign or Dropbox Sign)**
+  • Manages sending, signing, and tracking legally binding documents.  
+- **AI Assistant (Google Gemini API)**
+  • Powers a chat interface that answers project questions and offers insights in natural language.  
+- **Gantt Chart Libraries (dhtmlx-gantt or Frappe Gantt)**
+  • Visualize project timelines and dependencies directly in the browser.
 
-Security:
-- Passwords are never stored in plain text—bcrypt hashes them with a random salt.
-- API routes can implement CSRF protection and input validation to block malicious requests.
-- Session tokens or cookies are marked secure and HttpOnly to prevent theft via JavaScript.
+These integrations enrich the platform with advanced capabilities—while keeping our core code focused on construction management logic.
 
-Performance:
-- Server-side rendering (SSR) and static site generation (SSG) in Next.js deliver pages faster.
-- Code splitting and lazy-loaded components ensure users only download what they need.
-- Global CSS and theme files are small and cached by the browser for quick repeat visits.
+## Security and Performance Considerations
 
-These strategies work together to give users a fast, secure experience every time.
+Protecting user data and delivering a smooth experience are top priorities:
 
-## 6. Conclusion and Overall Tech Stack Summary
-In building **codeguide-starter**, we chose technologies that:
+- **Role-Based Access Control (RBAC)**
+  • Built with Better Auth plus custom middleware to ensure users only see and do what their role permits.  
+- **Audit Trails**
+  • Logs key events (logins, task updates, purchase orders) in the database for compliance and troubleshooting.  
+- **Drizzle ORM Type Safety**
+  • Prevents common SQL injection vulnerabilities and ensures queries match the database schema.  
+- **Server-Side Rendering & Caching**
+  • Next.js Server Components fetch data on the server for faster initial loads, and we use built-in caching for repeat requests.  
+- **Database Transactions**
+  • Wrap multi-step operations (e.g., creating journal entries) in transactions to guarantee all-or-nothing consistency.
 
-- Align with modern web standards (Next.js, React, TypeScript).
-- Provide a clear, file-based project structure for rapid onboarding.
-- Offer built-in support for server-side rendering, API routes, and static assets.
-- Emphasize security through password hashing, session management, and safe defaults.
-- Enable easy scaling and future enhancements via modular code and optional integrations.
+Combined, these measures deliver a secure environment and keep pages snappy—even under load.
 
-This stack strikes a balance between simplicity for newcomers and flexibility for experienced teams. It accelerates development of a secure authentication flow and a polished dashboard, while leaving room to plug in databases, test suites, and advanced features as the project grows.
+## Conclusion and Overall Tech Stack Summary
+
+Our chosen technologies form a solid, modern foundation for a comprehensive construction management system that is:
+
+- **User-Friendly:** Fast, responsive interfaces with ready-made UI components and easy light/dark switching.  
+- **Reliable:** Type-safe code, protected routes, audit logs, and transactional database operations.  
+- **Scalable:** Containerized builds, global hosting, and automated CI/CD pipelines.  
+- **Extensible:** Modular design that lets us add new modules—AI chat, predictive analytics, OCR workflows—without disrupting the core.
+
+Key strengths include full TypeScript safety from UI to database, seamless server-side rendering with Next.js, and a rich set of integrations for documents, signatures, and AI. Together, these choices ensure the platform meets the needs of project managers, accountants, engineers, and site supervisors—today and as the system grows.
