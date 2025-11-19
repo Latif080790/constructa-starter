@@ -4,21 +4,23 @@ import * as React from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { useSession } from "@/lib/auth-client"
+import { useRBAC } from "@/components/providers/rbac-provider"
 import {
-  IconCamera,
   IconChartBar,
   IconDashboard,
   IconDatabase,
-  IconFileAi,
   IconFileDescription,
-  IconFileWord,
   IconFolder,
   IconHelp,
-  IconListDetails,
-  IconReport,
+  IconHome,
+  IconPigMoney,
   IconSearch,
   IconSettings,
+  IconTruck,
   IconUsers,
+  IconShieldCheck,
+  IconRobot,
+  IconReceipt,
 } from "@tabler/icons-react"
 
 import { NavDocuments } from "@/components/nav-documents"
@@ -35,120 +37,204 @@ import {
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
 
-const staticData = {
-  navMain: [
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { data: session } = useSession()
+  const { hasRole, hasPermission } = useRBAC()
+
+  const userData = session?.user ? {
+    name: session.user.name || "User",
+    email: session.user.email,
+    avatar: session.user.image || "/codeguide-logo.png",
+  } : {
+    name: "Guest",
+    email: "guest@example.com",
+    avatar: "/codeguide-logo.png",
+  }
+
+  // Define navigation items based on user permissions
+  const navMain = [
     {
       title: "Dashboard",
-      url: "#",
+      url: "/dashboard",
       icon: IconDashboard,
-    },
-    {
-      title: "Lifecycle",
-      url: "#",
-      icon: IconListDetails,
-    },
-    {
-      title: "Analytics",
-      url: "#",
-      icon: IconChartBar,
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
     },
     {
       title: "Projects",
-      url: "#",
+      url: "/dashboard/projects",
       icon: IconFolder,
-    },
-    {
-      title: "Team",
-      url: "#",
-      icon: IconUsers,
-    },
-  ],
-  navClouds: [
-    {
-      title: "Capture",
-      icon: IconCamera,
-      isActive: true,
-      url: "#",
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
       items: [
         {
-          title: "Active Proposals",
-          url: "#",
+          title: "All Projects",
+          url: "/dashboard/projects",
+          roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
         },
         {
-          title: "Archived",
-          url: "#",
+          title: "Create Project",
+          url: "/dashboard/projects/create",
+          roles: ["ADMIN", "PROJECT_MANAGER"],
+        },
+        {
+          title: "Tasks",
+          url: "/dashboard/tasks",
+          roles: ["ADMIN", "PROJECT_MANAGER", "SITE_ENGINEER", "CONTRACTOR"],
         },
       ],
     },
     {
-      title: "Proposal",
+      title: "Finance & Accounting",
+      url: "/dashboard/finance",
+      icon: IconPigMoney,
+      roles: ["ADMIN", "ACCOUNTANT", "PROJECT_MANAGER"],
+      items: [
+        {
+          title: "Dashboard",
+          url: "/dashboard/finance",
+          roles: ["ADMIN", "ACCOUNTANT", "PROJECT_MANAGER"],
+        },
+        {
+          title: "Chart of Accounts",
+          url: "/dashboard/finance/accounts",
+          roles: ["ADMIN", "ACCOUNTANT"],
+        },
+        {
+          title: "Transactions",
+          url: "/dashboard/finance/transactions",
+          roles: ["ADMIN", "ACCOUNTANT"],
+        },
+        {
+          title: "Accounts Payable",
+          url: "/dashboard/finance/payable",
+          roles: ["ADMIN", "ACCOUNTANT"],
+        },
+        {
+          title: "Accounts Receivable",
+          url: "/dashboard/finance/receivable",
+          roles: ["ADMIN", "ACCOUNTANT"],
+        },
+      ],
+    },
+    {
+      title: "Logistics & Materials",
+      url: "/dashboard/logistics",
+      icon: IconTruck,
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
+      items: [
+        {
+          title: "Overview",
+          url: "/dashboard/logistics",
+          roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
+        },
+        {
+          title: "Vendors",
+          url: "/dashboard/vendors",
+          roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT"],
+        },
+        {
+          title: "Materials",
+          url: "/dashboard/materials",
+          roles: ["ADMIN", "PROJECT_MANAGER", "SITE_ENGINEER"],
+        },
+        {
+          title: "Material Requests",
+          url: "/dashboard/material-requests",
+          roles: ["ADMIN", "PROJECT_MANAGER", "SITE_ENGINEER"],
+        },
+        {
+          title: "Purchase Orders",
+          url: "/dashboard/purchase-orders",
+          roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT"],
+        },
+        {
+          title: "Inventory",
+          url: "/dashboard/inventory",
+          roles: ["ADMIN", "PROJECT_MANAGER", "SITE_ENGINEER"],
+        },
+      ],
+    },
+    {
+      title: "Documents",
+      url: "/dashboard/documents",
       icon: IconFileDescription,
-      url: "#",
-      items: [
-        {
-          title: "Active Proposals",
-          url: "#",
-        },
-        {
-          title: "Archived",
-          url: "#",
-        },
-      ],
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
+    },
+  ]
+
+  const navSecondary = [
+    {
+      title: "AI Assistant",
+      url: "/dashboard/ai-assistant",
+      icon: IconRobot,
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
     },
     {
-      title: "Prompts",
-      icon: IconFileAi,
-      url: "#",
+      title: "Admin",
+      url: "/dashboard/admin",
+      icon: IconShieldCheck,
+      roles: ["ADMIN"],
       items: [
         {
-          title: "Active Proposals",
-          url: "#",
+          title: "Users",
+          url: "/dashboard/admin/users",
+          roles: ["ADMIN"],
         },
         {
-          title: "Archived",
-          url: "#",
+          title: "Roles & Permissions",
+          url: "/dashboard/admin/roles",
+          roles: ["ADMIN"],
+        },
+        {
+          title: "System Settings",
+          url: "/dashboard/admin/settings",
+          roles: ["ADMIN"],
         },
       ],
     },
-  ],
-  navSecondary: [
     {
       title: "Settings",
-      url: "#",
+      url: "/dashboard/settings",
       icon: IconSettings,
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
     },
     {
-      title: "Get Help",
-      url: "#",
+      title: "Help",
+      url: "/dashboard/help",
       icon: IconHelp,
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT", "SITE_ENGINEER", "CONTRACTOR", "VIEWER"],
     },
-    {
-      title: "Search",
-      url: "#",
-      icon: IconSearch,
-    },
-  ],
-  documents: [
-    {
-      name: "Data Library",
-      url: "#",
-      icon: IconDatabase,
-    },
+  ]
+
+  const documents = [
     {
       name: "Reports",
-      url: "#",
-      icon: IconReport,
+      url: "/dashboard/reports",
+      icon: IconChartBar,
+      roles: ["ADMIN", "PROJECT_MANAGER", "ACCOUNTANT"],
     },
     {
-      name: "Word Assistant",
-      url: "#",
-      icon: IconFileWord,
+      name: "Invoices",
+      url: "/dashboard/invoices",
+      icon: IconReceipt,
+      roles: ["ADMIN", "ACCOUNTANT"],
     },
-  ],
-}
+  ]
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { data: session } = useSession()
+  // Filter navigation items based on user roles
+  const filterNavItems = (items: any[], userRoles: string[]) => {
+    return items.filter(item => {
+      const hasRequiredRole = item.roles && item.roles.some((role: string) => userRoles.includes(role));
+      if (item.items) {
+        item.items = filterNavItems(item.items, userRoles);
+      }
+      return hasRequiredRole;
+    });
+  }
+
+  const userRoles = session?.user?.roles || [];
+  const filteredNavMain = filterNavItems(navMain, userRoles);
+  const filteredNavSecondary = filterNavItems(navSecondary, userRoles);
+  const filteredDocuments = filterNavItems(documents, userRoles);
   
   const userData = session?.user ? {
     name: session.user.name || "User",
@@ -170,17 +256,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               className="data-[slot=sidebar-menu-button]:!p-1.5"
             >
               <Link href="/">
-                <Image src="/codeguide-logo.png" alt="CodeGuide" width={32} height={32} className="rounded-lg" />
-                <span className="text-base font-semibold font-parkinsans">CodeGuide</span>
+                <Image src="/codeguide-logo.png" alt="Constructa ERP" width={32} height={32} className="rounded-lg" />
+                <span className="text-base font-semibold font-parkinsans">Constructa ERP</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={staticData.navMain} />
-        <NavDocuments items={staticData.documents} />
-        <NavSecondary items={staticData.navSecondary} className="mt-auto" />
+        <NavMain items={filteredNavMain} />
+        <NavDocuments items={filteredDocuments} />
+        <NavSecondary items={filteredNavSecondary} className="mt-auto" />
       </SidebarContent>
       <SidebarFooter>
         <NavUser user={userData} />

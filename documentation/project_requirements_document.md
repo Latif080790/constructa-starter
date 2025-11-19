@@ -1,117 +1,126 @@
-# Project Requirements Document: codeguide-starter
-
----
+# Project Requirements Document (PRD)
 
 ## 1. Project Overview
 
-The **codeguide-starter** project is a boilerplate web application that provides a ready-made foundation for any web project requiring secure user authentication and a post-login dashboard. It sets up the common building blocks—sign-up and sign-in pages, API routes to handle registration and login, and a simple dashboard interface driven by static data. By delivering this skeleton, it accelerates development time and ensures best practices are in place from day one.
+Constructa is a full-stack, web-based Construction Management System built on the `constructa-starter` boilerplate. Its purpose is to provide general contractors, project managers, accountants, and site engineers with a single platform that consolidates security & monitoring, project tracking, finance & accounting, logistics & materials management, document processing, and an AI-powered assistant. By leveraging Next.js, TypeScript, Drizzle ORM, and a modern UI component library, Constructa aims to streamline daily operations, reduce data fragmentation, and improve decision-making in real time.
 
-This starter kit is being built to solve the friction developers face when setting up repeated common tasks: credential handling, session management, page routing, and theming. Key objectives include: 1) delivering a fully working authentication flow (registration & login), 2) providing a gated dashboard area upon successful login, 3) establishing a clear, maintainable project structure using Next.js and TypeScript, and 4) demonstrating a clean theming approach with global and section-specific CSS. Success is measured by having an end-to-end login journey in under 200 lines of code and zero runtime type errors.
+We’re building Constructa to solve the problem of scattered tools and manual data reconciliation in construction projects. Key objectives for the first release include:
 
----
+• Establishing secure, role-based access control (RBAC) and audit trails for compliance.  
+• Delivering a protected dashboard with real-time metrics on tasks, budgets, and material status.  
+• Enabling core modules (Projects, Finance, Logistics, Documents) with CRUD workflows.  
+• Providing a basic AI chat assistant for natural‐language queries.  
+
+Success will be measured by: reliable user authentication and permissions, sub-2-second page loads on dashboards, accurate data updates in all modules, and positive feedback from pilot users on usability and performance.
 
 ## 2. In-Scope vs. Out-of-Scope
 
 ### In-Scope (Version 1)
-- User registration (sign-up) form with validation
-- User login (sign-in) form with validation
-- Next.js API routes under `/api/auth/route.ts` handling:
-  - Credential validation
-  - Password hashing (e.g., bcrypt)
-  - Session creation or JWT issuance
-- Protected dashboard pages under `/dashboard`:
-  - `layout.tsx` wrapping dashboard content
-  - `page.tsx` rendering static data from `data.json`
-- Global application layout in `/app/layout.tsx`
-- Basic styling via `globals.css` and `dashboard/theme.css`
-- TypeScript strict mode enabled
 
-### Out-of-Scope (Later Phases)
-- Integration with a real database (PostgreSQL, MongoDB, etc.)
-- Advanced authentication flows (password reset, email verification, MFA)
-- Role-based access control (RBAC)
-- Multi-tenant or white-label theming
-- Unit, integration, or end-to-end testing suites
-- CI/CD pipeline and production deployment scripts
+• User authentication & RBAC (roles: ADMIN, PROJECT_MANAGER, ACCOUNTANT, SITE_ENGINEER)  
+• Audit logging for key events (login attempts, data changes)  
+• Protected dashboard showing high-level project metrics  
+• Project Management: create/edit/delete projects, tasks, WBS items, Gantt chart view  
+• Finance & Accounting: basic chart of accounts, journal entries, transactions, trial balance  
+• Logistics & Materials: vendor setup, material requests, purchase orders, goods receipts  
+• Document Management: file upload/download via signed URLs, basic OCR integration  
+• AI Assistant: chat interface calling Google Gemini for project queries  
+• Responsive UI with light/dark theming
 
----
+### Out-of-Scope (Planned for Later)
+
+• Advanced predictive analytics (cost overrun/schedule delay forecasting)  
+• Full digital signature workflows (DocuSign/Dropbox Sign integration)  
+• Multi-tenant or white-label capabilities  
+• Mobile-native apps (iOS/Android)  
+• In-depth budget variance analysis and fixed asset depreciation  
+• Offline mode or local data caching  
 
 ## 3. User Flow
 
-A new visitor lands on the root URL and sees a welcome page with options to **Sign Up** or **Sign In**. If they choose Sign Up, they fill in their email, password, and hit “Create Account.” The form submits to `/api/auth/route.ts`, which hashes the password, creates a new user session or token, and redirects them to the dashboard. If any input is invalid, an inline error message explains the issue (e.g., “Password too short”).
+When a new user arrives, they land on the public sign-up/sign-in page powered by Better Auth. After they register or log in, a middleware checks their role and routes them to the protected `/dashboard`. The dashboard layout features a left sidebar (navigation links to Projects, Finance, Logistics, Documents, AI Assistant) and a main content area displaying summary cards (e.g., Active Projects, Budget Utilization, Pending Material Orders).
 
-Once authenticated, the user is taken to the `/dashboard` route. Here they see a sidebar or header defined by `dashboard/layout.tsx`, and the main panel pulls in static data from `data.json`. They can log out (if that control is present), but otherwise their entire session is managed by server-side cookies or tokens. Returning users go directly to Sign In, submit credentials, and upon success they land back on `/dashboard`. Any unauthorized access to `/dashboard` redirects back to Sign In.
-
----
+Clicking **Projects** loads a server-rendered list of projects fetched via Drizzle ORM from PostgreSQL. From there, the user can open a project, which navigates to `/projects/[id]`. Inside a project, they see tabs or sidebar links for Tasks (with a Gantt chart), Finance (journal entries list), Logistics (PO status), and Documents (uploaded files). Creating a new entity (task, journal entry, PO, document, or AI query) opens a `shadcn/ui` dialog or multi-step form. Submissions post to Next.js API routes, which run business logic, write to the database, and then redirect or stream updates back to the UI.
 
 ## 4. Core Features
 
-- **Sign-Up Page (`/app/sign-up/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Sign-In Page (`/app/sign-in/page.tsx`)**: Form fields for email & password, client-side validation, POST to `/api/auth`.
-- **Authentication API (`/app/api/auth/route.ts`)**: Handles both registration and login based on HTTP method, integrates password hashing (bcrypt) and session or JWT logic.
-- **Global Layout (`/app/layout.tsx` + `globals.css`)**: Shared header, footer, and CSS resets across all pages.
-- **Dashboard Layout (`/app/dashboard/layout.tsx` + `dashboard/theme.css`)**: Sidebar or top nav for authenticated flows, section-specific styling.
-- **Dashboard Page (`/app/dashboard/page.tsx`)**: Reads `data.json`, renders it as cards or tables.
-- **Static Data Source (`/app/dashboard/data.json`)**: Example dataset to demo dynamic rendering.
-- **TypeScript Configuration**: `tsconfig.json` with strict mode and path aliases (if any).
+• Authentication & RBAC  
+  – Sign-up/sign-in, password hashing, session management  
+  – Middleware that enforces route permissions by role  
 
----
+• Audit Logging  
+  – Database tables capturing user actions (CREATE, UPDATE, DELETE)  
+
+• Dashboard  
+  – Real-time summary cards and charts  
+  – Data fetched using Next.js Server Components  
+
+• Project Management  
+  – CRUD for projects, tasks, WBS items  
+  – Gantt chart integration (e.g., Frappe Gantt)  
+
+• Finance & Accounting  
+  – Schemas for chart_of_accounts, journal_entries, transactions  
+  – Double-entry logic wrapped in DB transactions  
+
+• Logistics & Materials  
+  – CRUD for vendors, materials, material_requests, purchase_orders, goods_receipts  
+  – Multi-step procurement workflows  
+
+• Document Management  
+  – Secure file upload/download via signed URLs (AWS S3 / R2)  
+  – OCR processing using serverless functions and Google Document AI or AWS Textract  
+
+• AI Assistant  
+  – Chat UI component streaming responses from Google Gemini  
 
 ## 5. Tech Stack & Tools
 
-- **Framework**: Next.js (App Router) for file-based routing, SSR/SSG, and API routes.
-- **Language**: TypeScript for type safety.
-- **UI Library**: React 18 for component-based UI.
-- **Styling**: Plain CSS via `globals.css` (global reset) and `theme.css` (sectional styling). Can easily migrate to CSS Modules or Tailwind in the future.
-- **Backend**: Node.js runtime provided by Next.js API routes.
-- **Password Hashing**: bcrypt (npm package).
-- **Session/JWT**: NextAuth.js or custom JWT logic (to be decided in implementation).
-- **IDE & Dev Tools**: VS Code with ESLint, Prettier extensions. Optionally, Cursor.ai for AI-assisted coding.
-
----
+• Frontend: Next.js 15 (App Router), TypeScript, Tailwind CSS v4, `shadcn/ui`, `lucide-react`, `next-themes`  
+• Backend: Next.js API routes, Drizzle ORM, PostgreSQL  
+• Auth: Better Auth library, NextAuth-style sessions  
+• AI: Google Gemini API for chat assistant  
+• OCR: Google Document AI or AWS Textract via serverless functions (Vercel/AWS Lambda)  
+• CI/CD & Deploy: Vercel or Docker containers  
+• IDE/Plugins: VS Code, Drizzle VS Code extension, Tailwind IntelliSense, Prisma VS Code snippets (where helpful)
 
 ## 6. Non-Functional Requirements
 
-- **Performance**: Initial page load under 200 ms on a standard broadband connection. API responses under 300 ms.
-- **Security**:
-  - HTTPS only in production.
-  - Proper CORS, CSRF protection for API routes.
-  - Secure password storage (bcrypt with salt).
-  - No credentials or secrets checked into version control.
-- **Scalability**: Structure must support adding database integration, caching layers, and advanced auth flows without rewiring core app.
-- **Usability**: Forms should give real-time feedback on invalid input. Layout must be responsive (mobile > 320 px).
-- **Maintainability**: Code must adhere to TypeScript strict mode. Linting & formatting enforced by ESLint/Prettier.
+• Performance:  
+  – Dashboard and project pages should load in under 2 seconds on a 4G connection  
+  – API response times under 300 ms for CRUD operations  
 
----
+• Security & Compliance:  
+  – OWASP Top 10 protections (CSRF, XSS, SQL Injection prevention via Drizzle ORM)  
+  – Role-based access control enforced on both server and client  
+  – Audit trails for all critical actions  
+  – GDPR-compatible data handling and user data export/delete
+
+• Scalability & Reliability:  
+  – Horizontal scaling for stateless API routes  
+  – Backups of PostgreSQL database daily, with point-in-time recovery  
+
+• Usability & Accessibility:  
+  – WCAG 2.1 AA compliant UI components  
+  – Responsive design for tablet and desktop  
+  – Consistent theming and form validation feedback
 
 ## 7. Constraints & Assumptions
 
-- **No Database**: Dashboard uses only `data.json`; real database integration is deferred.
-- **Node Version**: Requires Node.js >= 14.
-- **Next.js Version**: Built on Next.js 13+ App Router.
-- **Authentication**: Assumes availability of bcrypt or NextAuth.js at implementation time.
-- **Hosting**: Targets serverless or Node.js-capable hosting (e.g., Vercel, Netlify).
-- **Browser Support**: Modern evergreen browsers; no IE11 support required.
-
----
+• The Google Gemini API and document-processing services are available and have sufficient quota.  
+• PostgreSQL database hosted in a managed service (e.g., AWS RDS, PlanetScale).  
+• Users will have reliable Internet access (no offline first requirement).  
+• Roles and permission rules are defined up front; changes require schema migration.  
+• Gantt chart library choice supports React Server Components or can be loaded client-side.
 
 ## 8. Known Issues & Potential Pitfalls
 
-- **Static Data Limitation**: `data.json` is only for demo. A real API or database will be needed to avoid stale data.
-  *Mitigation*: Define a clear interface for data fetching so swapping to a live endpoint is trivial.
-
-- **Global CSS Conflicts**: Using global styles can lead to unintended overrides.
-  *Mitigation*: Plan to migrate to CSS Modules or utility-first CSS in Phase 2.
-
-- **API Route Ambiguity**: Single `/api/auth/route.ts` handling both sign-up and sign-in could get complex.
-  *Mitigation*: Clearly branch on HTTP method (`POST /register` vs. `POST /login`) or split into separate files.
-
-- **Lack of Testing**: No test suite means regressions can slip in.
-  *Mitigation*: Build a minimal Jest + React Testing Library setup in an early iteration.
-
-- **Error Handling Gaps**: Client and server must handle edge cases (network failures, malformed input).
-  *Mitigation*: Define a standard error response schema and show user-friendly messages.
+• API Rate Limits: AI and OCR services may throttle requests. Mitigate by caching frequent prompts and batching file OCR.  
+• Database Migrations: Adding new enum roles or financial fields requires careful migration scripts—use Drizzle’s migration tooling.  
+• Gantt Integration: Some chart libraries are not SSR-friendly. If issues arise, render the chart client-side only.  
+• Large File Uploads: Signed URLs must have size limits and progress tracking. Implement client-side chunking for >50 MB files.  
+• Complex Transactions: Finance operations must use DB transactions to avoid partial writes; test edge cases thoroughly.
 
 ---
 
-This PRD should serve as the single source of truth for the AI model or any developer generating the next set of technical documents: Tech Stack Doc, Frontend Guidelines, Backend Structure, App Flow, File Structure, and IDE Rules. It contains all functional and non-functional requirements with no ambiguity, enabling seamless downstream development.
+This PRD is designed to guide the AI model in generating subsequent technical documents—Tech Stack details, Frontend Guidelines, Backend Structure, API specifications—without ambiguity or missing information. All core requirements and constraints have been explicitly laid out to serve as the definitive reference for Constructa’s development.

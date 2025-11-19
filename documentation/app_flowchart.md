@@ -1,14 +1,40 @@
 flowchart TD
-  Start[Landing Page]
-  SignUpPage[Sign Up Page]
-  SignInPage[Sign In Page]
-  AuthAPI[Authentication API Endpoint]
-  DashboardPage[Dashboard Page]
-  Start -->|Select Sign Up| SignUpPage
-  Start -->|Select Sign In| SignInPage
-  SignUpPage -->|Submit Credentials| AuthAPI
-  SignInPage -->|Submit Credentials| AuthAPI
-  AuthAPI -->|Success| DashboardPage
-  AuthAPI -->|Error| SignUpPage
-  AuthAPI -->|Error| SignInPage
-  DashboardPage -->|Click Logout| Start
+    User[User]
+    Authentication[Authentication]
+    Dashboard[Dashboard]
+    SecurityMonitoring[Security and Monitoring]
+    ProjectManagement[Project Management]
+    FinanceAccounting[Finance and Accounting]
+    LogisticsMaterials[Logistics and Materials]
+    DocumentManagement[Document Management and Processing]
+    AIAssistant[AI Assistant and Predictive Analytics]
+    AuditTrail[Audit Trail Logging]
+    GanttChart[Gantt Chart Component]
+    Ledger[General Ledger]
+    Procurement[Procurement Workflow]
+    FileStorage[File Storage Service]
+    OCRProcessing[OCR and Data Extraction]
+    GeminiAPI[Google Gemini API]
+    Database[PostgreSQL Database]
+
+    User --> Authentication
+    Authentication --> Dashboard
+    Dashboard --> SecurityMonitoring
+    Dashboard --> ProjectManagement
+    Dashboard --> FinanceAccounting
+    Dashboard --> LogisticsMaterials
+    Dashboard --> DocumentManagement
+    Dashboard --> AIAssistant
+    SecurityMonitoring --> AuditTrail
+    ProjectManagement --> GanttChart
+    FinanceAccounting --> Ledger
+    LogisticsMaterials --> Procurement
+    DocumentManagement --> FileStorage
+    DocumentManagement --> OCRProcessing
+    AIAssistant --> GeminiAPI
+    SecurityMonitoring --> Database
+    ProjectManagement --> Database
+    FinanceAccounting --> Database
+    LogisticsMaterials --> Database
+    DocumentManagement --> Database
+    AIAssistant --> Database

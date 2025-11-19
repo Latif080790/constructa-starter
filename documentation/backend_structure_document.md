@@ -1,179 +1,176 @@
 # Backend Structure Document
 
-This document outlines the backend architecture, hosting, and infrastructure for the **codeguide-starter** project. It uses plain language so anyone can understand how the backend is set up and how it supports the application.
+This document outlines the backend setup for the Constructa construction management platform. It’s written in everyday language to give a clear picture of how the system is built, hosted, secured, and maintained.
 
-## 1. Backend Architecture
+## Backend Architecture
 
-- **Framework and Design Pattern**
-  - We use **Next.js API Routes** to handle all server-side logic. These routes live alongside the frontend code in the same repository, making development and deployment simpler.
-  - The backend follows a **layered pattern**:
-    1. **API Layer**: Receives requests (login, registration, data fetch).  
-    2. **Service Layer**: Contains the core business logic (user validation, password hashing).  
-    3. **Data Access Layer**: Talks to the database via a simple ORM (e.g., Prisma or TypeORM).
+### Overview
+- We use Next.js 15 with the App Router as the backbone. It gives us server-side rendering, API routes, and server components out of the box.
+- Business logic lives in a `lib/` folder (service layer), keeping our API endpoints and components clean.
+- Data access is handled by Drizzle ORM, which ties TypeScript types directly to our PostgreSQL tables.
+- We follow a modular, “feature-by-feature” structure: each major module (Security, Projects, Finance, Logistics, Documents, AI) gets its own folder under `app/` and `db/schema/`.
 
-- **Scalability**
-  - Stateless API routes can scale horizontally—new instances can spin up on demand.  
-  - We can add caching or a message queue (e.g., Redis or RabbitMQ) without changing the core code.
+### Design Patterns & Frameworks
+- **Separation of Concerns**: UI in `app/`, business logic in `lib/`, and data models in `db/`.
+- **RESTful API Routes**: Defined under `pages/api/` or `app/api/` for each feature.
+- **Middleware-Based RBAC**: A custom Next.js middleware inspects user roles and guards routes accordingly.
+- **Server Components**: Fetch data directly on the server for dashboards and reports, reducing client bundle size and improving load times.
 
-- **Maintainability**
-  - Code for each feature is grouped by route (authentication, dashboard).  
-  - A service layer separates complex logic from request handling.
+### Scalability, Maintainability, Performance
+- **Scalability**: Next.js can scale horizontally (serverless or containerized) and PostgreSQL can be deployed in a clustered setup (read replicas).
+- **Maintainability**: Module-based folders and clear layer separation make it easy to onboard new developers and add features.
+- **Performance**: Server Components, query caching (with Redis), and a CDN for static assets ensure snappy responses and low latency.
 
-- **Performance**
-  - Lightweight Node.js handlers keep response times low.  
-  - Future use of database connection pooling and Redis for caching repeated queries.
+## Database Management
 
-## 2. Database Management
+### Technologies Used
+- **Type**: Relational (SQL)
+- **Database**: PostgreSQL
+- **ORM**: Drizzle ORM for type-safe queries and automated migrations
+- **Caching**: Redis (optional layer for hot data)
 
-- **Database Choice**
-  - We recommend **PostgreSQL** for structured data and reliable transactions.  
-  - In-memory caching can be added later with **Redis** for session tokens or frequently read data.
+### Data Handling
+- **Connections**: Managed via a connection pool. Environment variables store credentials.
+- **Migrations**: Drizzle’s migration tool tracks schema changes in version control.
+- **Backups**: Automated daily snapshots (AWS RDS or equivalent).
+- **Access Patterns**: Read-heavy dashboards use cached or read-replica queries; write operations go to the primary database.
 
-- **Data Storage and Access**
-  - Use an ORM like **Prisma** or **TypeORM** to map JavaScript/TypeScript objects to database tables.
-  - Connection pooling ensures efficient use of database connections under load.
-  - Migrations track schema changes over time, keeping development, staging, and production in sync.
+## Database Schema
 
-- **Data Practices**
-  - Passwords are never stored in plain text—they are salted and hashed with **bcrypt** before saving.
-  - All outgoing data is typed and validated to prevent malformed records.
+Below is a simplified, human-readable overview of our core tables. You can find full SQL scripts in `db/migrations/`.
 
-## 3. Database Schema
+### Users & Security Tables
+- **Users**: id, email, password_hash, role (ADMIN, PROJECT_MANAGER, ACCOUNTANT, SITE_ENGINEER), created_at, updated_at
+- **AuditLogs**: id, user_id, action (LOGIN, CREATE_TASK, UPDATE_PO), target_type, target_id, timestamp
 
-### Human-Readable Format
+### Project Management Tables
+- **Projects**: id, name, description, start_date, end_date, status, created_at, updated_at
+- **Tasks**: id, project_id, title, description, status, start_date, end_date, assigned_to (user_id), created_at, updated_at
+- **WBSItems**: id, task_id, name, order, created_at
 
-- **Users**
-  - **id**: Unique identifier  
-  - **email**: User’s email address (unique)  
-  - **password_hash**: Securely hashed password  
-  - **created_at**: Account creation timestamp
+### Finance & Accounting Tables
+- **ChartOfAccounts**: id, code, name, type (ASSET, LIABILITY, EQUITY, REVENUE, EXPENSE), created_at
+- **JournalEntries**: id, date, description, created_at
+- **Transactions**: id, journal_entry_id, account_id, amount (numeric), type (DEBIT/CREDIT)
+- **AccountsPayable** / **AccountsReceivable**: id, party_name, amount_due, due_date, status, created_at
 
-- **Sessions**
-  - **id**: Unique session record  
-  - **user_id**: Links to a user  
-  - **token**: Random string for authentication  
-  - **expires_at**: When the token stops working  
-  - **created_at**: When the session was created
+### Logistics & Materials Tables
+- **Vendors**: id, name, contact_info, created_at
+- **Materials**: id, vendor_id, sku, name, unit_price, created_at
+- **MaterialRequests**: id, project_id, material_id, quantity, status, requested_by (user_id), created_at, updated_at
+- **PurchaseOrders**: id, request_id, order_date, status, total_amount, created_at, updated_at
+- **GoodsReceipts**: id, purchase_order_id, received_date, quantity_received, created_at
 
-- **DashboardItems** *(optional for dynamic data)*
-  - **id**: Unique record  
-  - **title**: Item title  
-  - **content**: Item details  
-  - **created_at**: When the item was added
+### Document Management Tables
+- **Documents**: id, project_id (nullable), task_id (nullable), file_key (S3/R2), type (CONTRACT, INVOICE, DRAWING), uploaded_by, uploaded_at
 
-### SQL Schema (PostgreSQL)
+### Sample SQL (PostgreSQL)
 ```sql
--- Users table
 CREATE TABLE users (
-  id SERIAL PRIMARY KEY,
-  email VARCHAR(255) UNIQUE NOT NULL,
-  password_hash VARCHAR(255) NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+  id            SERIAL PRIMARY KEY,
+  email         TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL,
+  created_at    TIMESTAMP DEFAULT now(),
+  updated_at    TIMESTAMP DEFAULT now()
 );
 
--- Sessions table
-CREATE TABLE sessions (
-  id SERIAL PRIMARY KEY,
-  user_id INT REFERENCES users(id) ON DELETE CASCADE,
-  token VARCHAR(255) UNIQUE NOT NULL,
-  expires_at TIMESTAMPTZ NOT NULL,
-  created_at TIMESTAMPTZ DEFAULT now()
+CREATE TABLE projects (
+  id          SERIAL PRIMARY KEY,
+  name        TEXT NOT NULL,
+  description TEXT,
+  start_date  DATE,
+  end_date    DATE,
+  status      TEXT,
+  created_at  TIMESTAMP DEFAULT now(),
+  updated_at  TIMESTAMP DEFAULT now()
 );
+-- Additional tables follow the same pattern.
+```
 
--- Dashboard items table
-CREATE TABLE dashboard_items (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  content TEXT,
-  created_at TIMESTAMPTZ DEFAULT now()
-);
-```  
+## API Design and Endpoints
 
-## 4. API Design and Endpoints
+We expose a set of RESTful API endpoints under `app/api/`:
 
-- **Approach**: We follow a **RESTful** style, grouping related endpoints under `/api` directories.
+### Authentication & Security
+- **POST /api/auth/signup**: Register a new user
+- **POST /api/auth/login**: Log in and receive a session cookie or token
+- **GET /api/auth/me**: Fetch current user info
+- **All secured routes**: Protected via RBAC middleware
 
-- **Key Endpoints**
-  - `POST /api/auth/register`  
-    • Accepts `{ email, password }`  
-    • Creates a new user and issues a session token  
-  - `POST /api/auth/login`  
-    • Accepts `{ email, password }`  
-    • Verifies credentials and returns a session token  
-  - `POST /api/auth/logout`  
-    • Invalidates the session token on the server  
-  - `GET /api/dashboard/data`  
-    • Requires a valid session  
-    • Returns user-specific data or dashboard items  
+### Project Management
+- **GET /api/projects**: List all projects
+- **GET /api/projects/:id**: Project details
+- **POST /api/projects**: Create a project
+- **PUT /api/projects/:id**: Update a project
+- **DELETE /api/projects/:id**: Delete a project
+- **GET /api/projects/:id/tasks**: List tasks for a project
+- **POST /api/projects/:id/tasks**: Create a task
 
-- **Communication**
-  - Frontend sends JSON requests; backend replies with JSON and appropriate HTTP status codes.  
-  - Protected routes check for a valid session token (in cookies or Authorization header).
+### Finance & Accounting
+- **GET /api/finance/accounts**: Chart of Accounts
+- **POST /api/finance/journal-entries**: Create a journal entry (with transactions)
+- **GET /api/finance/transactions**: List transactions
+- **PUT /api/finance/close-period**: Close accounting period
 
-## 5. Hosting Solutions
+### Logistics & Materials
+- **GET /api/logistics/vendors**
+- **POST /api/logistics/vendors**
+- **POST /api/logistics/material-requests**
+- **GET /api/logistics/material-requests/:id**
+- **POST /api/logistics/purchase-orders**
+- **POST /api/logistics/goods-receipts**
 
-- **Cloud Provider**:  
-  - **Vercel** (recommended) offers seamless Next.js deployments, auto-scaling, and built-in CDN.  
-  - Alternatively, **Netlify** or any Node.js-capable host will work.
+### Document Management
+- **GET /api/documents/signed-url?type=upload**: Generate upload URL
+- **POST /api/documents**: Register document metadata after upload
+- **GET /api/documents/:id**: Get document info or download URL
 
-- **Benefits**
-  - **Reliability**: Global servers and failover across regions.  
-  - **Scalability**: Auto-scale serverless functions based on traffic.  
-  - **Cost-Effectiveness**: Pay-per-use model means low cost for small projects.
+### AI Assistant
+- **POST /api/ai/chat**: Send user prompt, stream response from Google Gemini API
 
-## 6. Infrastructure Components
+## Hosting Solutions
 
-- **Load Balancer**
-  - Provided by the hosting platform—distributes API requests across function instances.
+- **Platform**: Vercel for Next.js frontend & API routes (serverless) or containerized on AWS ECS/EKS.
+- **Database**: AWS RDS (PostgreSQL) with read replicas and automated backups.
+- **File Storage**: AWS S3 (or Cloudflare R2) for documents.
+- **CDN**: Vercel’s built-in CDN or AWS CloudFront for serving static assets.
 
-- **CDN (Content Delivery Network)**
-  - Vercel’s global edge network caches static assets (CSS, JS, images) for faster page loads.
+Benefits:
+- High availability and auto-scaling
+- Pay-as-you-go cost model
+- Built-in SSL/TLS and DDoS protection
 
-- **Caching**
-  - **Redis** (optional) for session storage or caching dashboard queries to reduce database load.
+## Infrastructure Components
 
-- **Object Storage**
-  - For file uploads or backups, integrate with AWS S3 or similar services.
+- **Load Balancer**: Managed by Vercel or AWS Application Load Balancer for ECS/EKS
+- **Caching**: Redis (Elasticache) for session data and hot queries
+- **CDN**: For all static assets (CSS, JS, images, documents)
+- **Message Queue (Optional)**: Amazon SQS or RabbitMQ for background jobs (e.g., OCR processing)
+- **Serverless Functions**: Vercel Functions or AWS Lambda for OCR/AI tasks
 
-- **Message Queue**
-  - In future, use **RabbitMQ** or **Kafka** for background tasks (e.g., email notifications).
+## Security Measures
 
-## 7. Security Measures
+- **Authentication**: Better Auth library with secure cookies or JWT
+- **Authorization**: Role-Based Access Control (RBAC) via Next.js middleware
+- **Data Encryption**: TLS in transit, AES-256 at rest (RDS & S3)
+- **Input Validation**: Drizzle ORM protects against SQL injection; server-side validation for all API inputs
+- **Rate Limiting & Throttling**: API gateway rules to prevent abuse
+- **Audit Logs**: Capture critical events in `AuditLogs` table for compliance
+- **Secrets Management**: Store credentials in environment variables or AWS Secrets Manager
 
-- **Authentication & Authorization**
-  - Passwords hashed with **bcrypt** and salted.  
-  - Session tokens stored in secure, HttpOnly cookies or Authorization headers.  
-  - Protected endpoints verify tokens before proceeding.
+## Monitoring and Maintenance
 
-- **Data Encryption**
-  - **HTTPS/TLS** encrypts data in transit.  
-  - Database connections use SSL to encrypt data between the app and the database.
+- **Logging**: Pino or Winston to record application logs, shipped to a central service (Datadog, Splunk)
+- **Error Tracking**: Sentry for real-time error alerts
+- **Performance Monitoring**: Datadog APM or New Relic for tracing slow requests
+- **Uptime Checks**: Automated health checks (Pingdom or UptimeRobot)
+- **Database Monitoring**: RDS Performance Insights, slow-query logs
+- **Maintenance**:
+  - Scheduled updates to dependencies
+  - Regular backup verification
+  - Drizzle ORM migrations for schema changes
 
-- **Input Validation**
-  - Every incoming request is validated (e.g., valid email format, password length) to prevent SQL injection or other attacks.
+## Conclusion and Overall Backend Summary
 
-- **Web Security Best Practices**
-  - Enable **CORS** policies to limit allowed origins.  
-  - Use **CSRF tokens** or same-site cookies to prevent cross-site requests.  
-  - Set secure headers with **Helmet** or a similar middleware.
-
-## 8. Monitoring and Maintenance
-
-- **Performance Monitoring**
-  - Integrate **Sentry** or **LogRocket** for real-time crash reporting and performance tracing.  
-  - Use Vercel’s built-in analytics to track request latencies and error rates.
-
-- **Logging**
-  - Structured logs (JSON) for all API requests and errors, shipped to a log management service like **Datadog** or **Logflare**.
-
-- **Health Checks**
-  - Define a `/health` endpoint that returns a 200 status if the service is up and the database is reachable.
-
-- **Maintenance Strategies**
-  - Automated migrations run on deploy to keep the database schema up to date.  
-  - Scheduled dependency audits and security scans (e.g., `npm audit`).
-  - Regular backups of the database (daily or weekly depending on usage).
-
-## 9. Conclusion and Overall Backend Summary
-
-The backend for **codeguide-starter** is built on Next.js API Routes and Node.js, paired with PostgreSQL for data and optional Redis for caching. It follows a clear layered architecture that keeps code easy to maintain and extend. With RESTful endpoints for authentication and data, secure practices like password hashing and HTTPS, and hosting on Vercel for scalability and global performance, this setup meets the project’s goals for a fast, secure, and developer-friendly foundation. Future enhancements—such as background job queues, advanced monitoring, or richer data models—can be added without disrupting the core structure.
+The backend for Constructa is built on a proven, modular stack (Next.js, TypeScript, PostgreSQL, Drizzle ORM) and designed to handle the complexity of construction project management. Each module—Security, Projects, Finance, Logistics, Documents, AI—is clearly separated, making development and maintenance straightforward. By hosting on Vercel/AWS and using managed services (RDS, S3, Redis), we achieve reliability, scalability, and cost efficiency. Robust security, thorough monitoring, and automated maintenance practices ensure user data is protected and the platform stays healthy over time. This setup directly supports fast iteration, strong performance, and a seamless user experience for construction teams.
